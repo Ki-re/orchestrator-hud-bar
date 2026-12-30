@@ -1,0 +1,179 @@
+import AppKit
+import SwiftUI
+
+@main
+enum OrchestratorHUDEntryPoint {
+  static func main() {
+    let args = CommandLine.arguments
+    if let iconIndex = args.firstIndex(of: "--render-menubar-icon"), iconIndex + 1 < args.count {
+      renderMenuBarIconPreview(to: args[iconIndex + 1])
+      return
+    }
+    if let decisionIndex = args.firstIndex(of: "--render-decision-preview"), decisionIndex + 1 < args.count {
+      renderDecisionPreview(to: args[decisionIndex + 1])
+      return
+    }
+    if let previewIndex = args.firstIndex(of: "--render-preview"), previewIndex + 1 < args.count {
+      let outputPath = args[previewIndex + 1]
+      var tabName = "tasks"
+      if let tabIndex = args.firstIndex(of: "--tab"), tabIndex + 1 < args.count {
+        tabName = args[tabIndex + 1].lowercased()
+      }
+      var sourceMode: HudDataSourceMode = .orca
+      if let sourceIndex = args.firstIndex(of: "--source"), sourceIndex + 1 < args.count,
+         let parsed = HudDataSourceMode(rawValue: args[sourceIndex + 1].lowercased()) {
+        sourceMode = parsed
+      }
+      renderPreview(to: outputPath, tabName: tabName, sourceMode: sourceMode)
+      return
+    }
+    OrchestratorHUDMenuBarApp.main()
+  }
+
+  private static func renderMenuBarIconPreview(to outputPath: String) {
+    let app = NSApplication.shared
+    app.setActivationPolicy(.prohibited)
+
+    let view = HStack(spacing: 6) {
+      Image(nsImage: HudBranding.menuBarIcon)
+        .foregroundStyle(Color.white)
+      Text("2!")
+        .font(.system(size: 13, weight: .medium).monospacedDigit())
+        .foregroundStyle(Color.orange)
+    }
+    .padding(.horizontal, 12)
+    .padding(.vertical, 8)
+    .background(Color(red: 0.118, green: 0.118, blue: 0.130))
+    .environment(\.colorScheme, .dark)
+
+    let renderer = ImageRenderer(content: view)
+    renderer.scale = 4.0
+    guard let cgImage = renderer.cgImage,
+          let png = NSBitmapImageRep(cgImage: cgImage).representation(using: .png, properties: [:]) else {
+      fputs("Failed to render menu bar icon preview\n", stderr)
+      Foundation.exit(1)
+    }
+    do {
+      try png.write(to: URL(fileURLWithPath: outputPath), options: .atomic)
+      Foundation.exit(0)
+    } catch {
+      fputs("Failed to write menu bar icon preview: \(error.localizedDescription)\n", stderr)
+      Foundation.exit(1)
+    }
+  }
+
+  private static func renderDecisionPreview(to outputPath: String) {
+    let app = NSApplication.shared
+    app.setActivationPolicy(.prohibited)
+
+    let model = MenuBarModel(demoMode: true, initialSourceMode: .orca)
+    let draft = DecisionDraftState(initialSelections: [0: "Soft warn first"])
+    let view = DecisionPopupView(
+      item: HudSnapshot.demo.items[0],
+      model: model,
+      draft: draft,
+      useScrollView: false,
+      useVibrancy: false,
+      showTrafficLightInset: false,
+      onClose: {}
+    )
+    .padding(18)
+    .background(Color(red: 0.055, green: 0.055, blue: 0.065))
+    .environment(\.colorScheme, .dark)
+
+    let renderer = ImageRenderer(content: view)
+    renderer.scale = 2.0
+    guard let cgImage = renderer.cgImage,
+          let pngData = NSBitmapImageRep(cgImage: cgImage).representation(using: .png, properties: [:]) else {
+      fputs("Failed to render decision preview image\n", stderr)
+      Foundation.exit(1)
+    }
+
+    let outputURL = URL(fileURLWithPath: outputPath)
+    do {
+      try FileManager.default.createDirectory(
+        at: outputURL.deletingLastPathComponent(),
+        withIntermediateDirectories: true
+      )
+      try pngData.write(to: outputURL, options: .atomic)
+      Foundation.exit(0)
+    } catch {
+      fputs("Failed to write decision preview PNG: \(error.localizedDescription)\n", stderr)
+      Foundation.exit(1)
+    }
+  }
+
+  private static func renderPreview(to outputPath: String, tabName: String, sourceMode: HudDataSourceMode) {
+    let app = NSApplication.shared
+    app.setActivationPolicy(.prohibited)
+
+    let model = MenuBarModel(demoMode: true, initialSourceMode: sourceMode)
+    switch tabName {
+    case "agents": model.selectTab(.agents)
+    case "watchers": model.selectTab(.watchers)
+    case "schedules": model.selectTab(.schedules)
+    case "slots": model.selectTab(.slots)
+    case "settings": model.showingSettings = true
+    default: model.selectTab(.tasks)
+    }
+
+    let view = MenuBarContentView(model: model, useScrollView: false)
+      .environment(\.colorScheme, model.appearance.colorScheme ?? .dark)
+    let renderer = ImageRenderer(content: view)
+    renderer.scale = 2.0
+
+    guard let cgImage = renderer.cgImage else {
+      fputs("Failed to render preview image\n", stderr)
+      Foundation.exit(1)
+    }
+
+    let bitmap = NSBitmapImageRep(cgImage: cgImage)
+    guard let pngData = bitmap.representation(using: .png, properties: [:]) else {
+      fputs("Failed to encode PNG preview\n", stderr)
+      Foundation.exit(1)
+    }
+
+    let outputURL = URL(fileURLWithPath: outputPath)
+    do {
+      try FileManager.default.createDirectory(
+        at: outputURL.deletingLastPathComponent(),
+        withIntermediateDirectories: true
+      )
+      try pngData.write(to: outputURL, options: .atomic)
+      Foundation.exit(0)
+    } catch {
+      fputs("Failed to write preview PNG: \(error.localizedDescription)\n", stderr)
+      Foundation.exit(1)
+    }
+  }
+}
+
+struct OrchestratorHUDMenuBarApp: App {
+  @StateObject private var model: MenuBarModel
+
+  init() {
+    let args = CommandLine.arguments
+    let isDemo = args.contains("--demo")
+    var initialSource: HudDataSourceMode?
+    if let sourceIndex = args.firstIndex(of: "--source"), sourceIndex + 1 < args.count {
+      initialSource = HudDataSourceMode(rawValue: args[sourceIndex + 1].lowercased())
+    }
+    let model = MenuBarModel(demoMode: isDemo, initialSourceMode: initialSource)
+    model.start()
+    _model = StateObject(wrappedValue: model)
+  }
+
+  var body: some Scene {
+    MenuBarExtra {
+      MenuBarContentView(model: model)
+    } label: {
+      HStack(spacing: 4) {
+        Image(nsImage: HudBranding.menuBarIcon)
+        Text(model.badgeText)
+          .monospacedDigit()
+      }
+      .foregroundStyle(model.needsAttention ? Color.orange : Color.primary)
+    }
+    .menuBarExtraStyle(.window)
+  }
+}
