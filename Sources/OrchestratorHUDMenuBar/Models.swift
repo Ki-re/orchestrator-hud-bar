@@ -2,6 +2,32 @@ import Foundation
 
 // MARK: - Navigation & Preferences
 
+nonisolated enum AgentBrand: String, Equatable, Sendable {
+  case claude
+  case antigravity
+
+  var displayName: String {
+    switch self {
+    case .claude: "Claude"
+    case .antigravity: "Antigravity"
+    }
+  }
+
+  static func match(_ raw: String?) -> AgentBrand? {
+    guard let normalized = raw?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+          !normalized.isEmpty else {
+      return nil
+    }
+    if normalized.contains("claude") || normalized.contains("anthropic") {
+      return .claude
+    }
+    if normalized.contains("antigravity") || normalized == "agy" {
+      return .antigravity
+    }
+    return nil
+  }
+}
+
 nonisolated enum HudAlertTone: Equatable, Sendable {
   case normal
   case attention

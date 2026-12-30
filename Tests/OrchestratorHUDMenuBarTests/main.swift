@@ -361,4 +361,21 @@ DispatchQueue.global(qos: .userInitiated).async {
 }
 bgShadowGroup.wait()
 
-print("All 13 menu bar verification checks passed")
+// 14. AgentBrand matching (on and off MainActor)
+expect(AgentBrand.match("claude") == .claude, "claude brand match failed")
+expect(AgentBrand.match("Claude Code") == .claude, "Claude Code brand match failed")
+expect(AgentBrand.match("anthropic-agent") == .claude, "anthropic brand match failed")
+expect(AgentBrand.match("antigravity") == .antigravity, "antigravity brand match failed")
+expect(AgentBrand.match("AGY") == .antigravity, "AGY brand match failed")
+expect(AgentBrand.match("opencode") == nil, "Unknown agent must fall back to text badge")
+expect(AgentBrand.match(nil) == nil, "Nil agent must return nil brand")
+
+let bgBrandGroup = DispatchGroup()
+bgBrandGroup.enter()
+DispatchQueue.global(qos: .userInitiated).async {
+  defer { bgBrandGroup.leave() }
+  expect(AgentBrand.match("claude") == .claude && AgentBrand.match("antigravity") == .antigravity, "Off-main-actor brand match failed")
+}
+bgBrandGroup.wait()
+
+print("All 14 menu bar verification checks passed")

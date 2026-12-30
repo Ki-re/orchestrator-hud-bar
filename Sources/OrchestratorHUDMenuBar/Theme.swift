@@ -606,6 +606,183 @@ struct HudEmblemView: View {
   }
 }
 
+nonisolated struct AntigravityLogoShape: Shape {
+  func path(in rect: CGRect) -> Path {
+    // Normalized from official Google Antigravity arch bounds: x ∈ [-0.5, 24.6], y ∈ [0.5, 24.2]
+    let minX: CGFloat = -0.5
+    let maxX: CGFloat = 24.6
+    let minY: CGFloat = 0.5
+    let maxY: CGFloat = 24.2
+    let srcW = maxX - minX
+    let srcH = maxY - minY
+    let scale = min(rect.width / srcW, rect.height / srcH)
+    let offsetX = rect.midX - (minX + srcW * 0.5) * scale
+    let offsetY = rect.midY - (minY + srcH * 0.5) * scale
+
+    func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+      CGPoint(x: offsetX + x * scale, y: offsetY + y * scale)
+    }
+
+    var path = Path()
+    path.move(to: pt(21.751, 22.607))
+    path.addCurve(to: pt(23.259, 21.099), control1: pt(23.091, 23.612), control2: pt(25.101, 22.942))
+    path.addCurve(to: pt(12.037, 1.000), control1: pt(17.730, 15.740), control2: pt(18.904, 1.000))
+    path.addCurve(to: pt(0.815, 21.100), control1: pt(5.170, 1.000), control2: pt(6.342, 15.740))
+    path.addCurve(to: pt(2.322, 22.606), control1: pt(-1.195, 23.109), control2: pt(0.982, 23.611))
+    path.addCurve(to: pt(12.037, 12.892), control1: pt(7.514, 19.089), control2: pt(7.179, 12.892))
+    path.addCurve(to: pt(21.751, 22.607), control1: pt(16.894, 12.892), control2: pt(16.559, 19.089))
+    path.closeSubpath()
+    return path
+  }
+}
+
+nonisolated struct ClaudeLogoShape: Shape {
+  func path(in rect: CGRect) -> Path {
+    let center = CGPoint(x: rect.midX, y: rect.midY)
+    let maxR = min(rect.width, rect.height) * 0.48
+    var path = Path()
+
+    // Solid inner hub matching Claude's organic spark core
+    let hubR = maxR * 0.24
+    path.addEllipse(in: CGRect(x: center.x - hubR, y: center.y - hubR, width: hubR * 2, height: hubR * 2))
+
+    // 12 slightly varied rays with rounded outer tips
+    let rays: [(deg: CGFloat, len: CGFloat, baseW: CGFloat, tipW: CGFloat)] = [
+      (0, 0.96, 0.085, 0.145),
+      (28, 0.80, 0.080, 0.130),
+      (57, 1.00, 0.085, 0.150),
+      (91, 0.82, 0.080, 0.130),
+      (120, 0.98, 0.085, 0.148),
+      (149, 0.78, 0.078, 0.128),
+      (181, 0.95, 0.084, 0.142),
+      (210, 0.84, 0.082, 0.134),
+      (239, 0.99, 0.086, 0.150),
+      (271, 0.80, 0.080, 0.132),
+      (301, 0.96, 0.085, 0.145),
+      (331, 0.78, 0.078, 0.128)
+    ]
+
+    for ray in rays {
+      let rad = ray.deg * .pi / 180.0
+      let dx = cos(rad)
+      let dy = sin(rad)
+      let px = -dy
+      let py = dx
+      let rTip = maxR * ray.len
+      let tipR = maxR * ray.tipW * 0.5
+      let baseR = maxR * ray.baseW * 0.5
+      let baseDist = maxR * 0.12
+
+      let tipCenter = CGPoint(x: center.x + dx * (rTip - tipR), y: center.y + dy * (rTip - tipR))
+      let b1 = CGPoint(x: center.x + dx * baseDist + px * baseR, y: center.y + dy * baseDist + py * baseR)
+      let b2 = CGPoint(x: center.x + dx * baseDist - px * baseR, y: center.y + dy * baseDist - py * baseR)
+      let t1 = CGPoint(x: tipCenter.x + px * tipR, y: tipCenter.y + py * tipR)
+      let t2 = CGPoint(x: tipCenter.x - px * tipR, y: tipCenter.y - py * tipR)
+
+      var rayPath = Path()
+      rayPath.move(to: b1)
+      rayPath.addLine(to: t1)
+      rayPath.addArc(
+        center: tipCenter,
+        radius: tipR,
+        startAngle: .radians(Double(rad) + .pi * 0.5),
+        endAngle: .radians(Double(rad) - .pi * 0.5),
+        clockwise: true
+      )
+      rayPath.addLine(to: b2)
+      rayPath.closeSubpath()
+      path.addPath(rayPath)
+    }
+
+    return path
+  }
+}
+
+struct AgentBrandIcon: View {
+  let brand: AgentBrand
+  var size: CGFloat = 14
+  var monochromeColor: Color? = nil
+
+  var body: some View {
+    switch brand {
+    case .claude:
+      ClaudeLogoShape()
+        .fill(monochromeColor ?? Color(red: 0.851, green: 0.467, blue: 0.341))
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+
+    case .antigravity:
+      if let monochromeColor {
+        AntigravityLogoShape()
+          .fill(monochromeColor)
+          .frame(width: size, height: size)
+          .accessibilityHidden(true)
+      } else {
+        AntigravityLogoShape()
+          .fill(
+            LinearGradient(
+              colors: [
+                Color(red: 0.0, green: 0.725, blue: 0.361),
+                Color(red: 0.984, green: 0.737, blue: 0.016),
+                Color(red: 0.988, green: 0.255, blue: 0.239),
+                Color(red: 0.192, green: 0.525, blue: 1.0)
+              ],
+              startPoint: .topLeading,
+              endPoint: .bottomTrailing
+            )
+          )
+          .overlay {
+            AntigravityLogoShape()
+              .fill(
+                RadialGradient(
+                  colors: [
+                    Color(red: 0.192, green: 0.525, blue: 1.0).opacity(0.65),
+                    Color.clear
+                  ],
+                  center: .bottom,
+                  startRadius: 0,
+                  endRadius: size * 0.85
+                )
+              )
+          }
+          .frame(width: size, height: size)
+          .accessibilityHidden(true)
+      }
+    }
+  }
+}
+
+struct AgentLogoBadge: View {
+  @Environment(\.colorScheme) private var colorScheme
+  let provider: String
+  var isEnabled: Bool = true
+  var size: CGFloat = 14
+
+  var body: some View {
+    let palette = HudPalette(scheme: colorScheme)
+    if let brand = AgentBrand.match(provider) {
+      AgentBrandIcon(brand: brand, size: size)
+        .frame(width: 22, height: 22)
+        .background(
+          RoundedRectangle(cornerRadius: 6, style: .continuous)
+            .fill(palette.chip.opacity(isEnabled ? 0.92 : 0.45))
+        )
+        .overlay(
+          RoundedRectangle(cornerRadius: 6, style: .continuous)
+            .strokeBorder(palette.cardBorder, lineWidth: 1)
+        )
+        .opacity(isEnabled ? 1.0 : 0.5)
+        .help(brand.displayName)
+        .accessibilityLabel(brand.displayName)
+    } else {
+      VorssaintStatusBadge(
+        label: provider,
+        color: isEnabled ? palette.accentBlue : palette.secondaryText
+      )
+    }
+  }
+}
+
 private nonisolated struct CommandCoreShape: Shape {
   func path(in rect: CGRect) -> Path {
     let cx = rect.midX

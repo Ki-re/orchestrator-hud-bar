@@ -70,6 +70,7 @@ struct MenuBarContentView: View {
           ForEach(HudDataSourceMode.allCases) { mode in
             SourceToggleSegment(
               label: mode.label,
+              brand: mode == .claude ? .claude : nil,
               isSelected: model.sourceMode == mode
             ) {
               model.setSourceMode(mode)
@@ -307,15 +308,25 @@ private struct SourceToggleSegment: View {
   @StateObject private var hoverState = LocalBoolState()
 
   let label: String
+  var brand: AgentBrand? = nil
   let isSelected: Bool
   let action: () -> Void
 
   var body: some View {
     let palette = HudPalette(scheme: colorScheme)
     Button(action: action) {
-      Text(label)
-        .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
-        .foregroundStyle(isSelected ? .white : (hoverState.value ? palette.primaryText : palette.secondaryText))
+      HStack(spacing: 4) {
+        if let brand {
+          AgentBrandIcon(
+            brand: brand,
+            size: 11,
+            monochromeColor: isSelected ? .white : nil
+          )
+        }
+        Text(label)
+          .font(.system(size: 11, weight: isSelected ? .semibold : .medium))
+      }
+      .foregroundStyle(isSelected ? .white : (hoverState.value ? palette.primaryText : palette.secondaryText))
         .frame(maxWidth: .infinity)
         .frame(height: 22)
         .background(

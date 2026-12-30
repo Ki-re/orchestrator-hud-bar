@@ -155,9 +155,15 @@ private struct TaskEntryView: View {
       HStack(spacing: 6) {
         VorssaintStatusBadge(label: item.statusLabel, color: statusColor(palette))
         Spacer()
-        Text(item.bot)
-          .font(.system(size: 10.5))
-          .foregroundStyle(palette.tertiaryText)
+        if let brand = AgentBrand.match(item.bot) {
+          AgentBrandIcon(brand: brand, size: 13)
+            .help(brand.displayName)
+            .accessibilityLabel(brand.displayName)
+        } else {
+          Text(item.bot)
+            .font(.system(size: 10.5))
+            .foregroundStyle(palette.tertiaryText)
+        }
         if let date = item.scheduledFor ?? item.updatedAt {
           Text(relativeTimeString(for: date))
             .font(.system(size: 10.5))
@@ -473,9 +479,7 @@ struct AgentsCardView: View {
                 HStack(spacing: 6) {
                   VorssaintStatusBadge(label: agent.stateLabel, color: agentColor(agent, palette: palette))
                   if let provider = agent.agent {
-                    Text(provider)
-                      .font(.system(size: 10.5, weight: .medium))
-                      .foregroundStyle(palette.secondaryText)
+                    AgentLogoBadge(provider: provider, isEnabled: true, size: 13)
                   }
                   Spacer()
                   if let started = agent.stateStartedAt {
@@ -585,10 +589,7 @@ struct AutomationsCardView: View {
                   .foregroundStyle(palette.primaryText)
                   .lineLimit(1)
                 Spacer()
-                VorssaintStatusBadge(
-                  label: automation.agent,
-                  color: automation.isEnabled ? palette.accentBlue : palette.secondaryText
-                )
+                AgentLogoBadge(provider: automation.agent, isEnabled: automation.isEnabled, size: 13.5)
               }
 
               if isWatcher {
