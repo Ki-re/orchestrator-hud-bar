@@ -2,6 +2,12 @@ import Foundation
 
 // MARK: - Navigation & Preferences
 
+nonisolated enum HudAlertTone: Equatable, Sendable {
+  case normal
+  case attention
+  case problem
+}
+
 nonisolated enum HudDataSourceMode: String, CaseIterable, Identifiable, Sendable {
   case orca
   case claude
@@ -268,6 +274,7 @@ nonisolated struct HudItem: Identifiable, Sendable {
   }
 
   var id: String { uid ?? number.map(String.init) ?? title }
+  var showIdentifier: String { number.map(String.init) ?? uid ?? title }
   var linkKey: String { "\(bot):\(id)" }
   var normalizedStatus: String {
     let raw = status.replacingOccurrences(of: "_", with: "-").replacingOccurrences(of: " ", with: "-").lowercased()
@@ -1107,18 +1114,72 @@ nonisolated func parseBotItemQuestion(from data: Data) -> HudItemQuestion? {
   let root = unwrapJSONEnvelope(rootObject)
   guard let dict = root as? [String: Any] else { return nil }
 
+  var candidates: [Any?] = []
   let item = dict["item"] as? [String: Any]
-  if let direct = parseQuestionCandidate(item?["question"] ?? dict["question"] ?? dict) {
-    return direct
-  }
+  candidates.append(item?["ask"])
+  candidates.append(item?["pendingAsk"])
+  candidates.append(item?["question"])
+  candidates.append(dict["ask"])
+  candidates.append(dict["pendingAsk"])
+  candidates.append(dict["question"])
+  candidates.append(dict)
 
   if let events = dict["events"] as? [[String: Any]] {
     for event in events.reversed() {
       let eventData = event["data"] as? [String: Any]
-      if let parsed = parseQuestionCandidate(eventData?["ask"] ?? eventData?["question"]) {
-        return parsed
+      candidates.append(eventData?["ask"])
+      candidates.append(eventData?["pendingAsk"])
+      candidates.append(eventData?["question"])
+      candidates.append(event["ask"])
+      candidates.append(event["question"])
+      if let text = nonEmptyString(eventData?["text"]) ?? nonEmptyString(event["text"]) {
+        candidates.append(["text": text])
       }
     }
+  }
+
+  for arrayKey in ["comments", "activity"] {
+    if let entries = dict[arrayKey] as? [[String: Any]] {
+      for entry in entries.reversed() {
+        let entryData = entry["data"] as? [String: Any]
+        candidates.append(entry["ask"])
+        candidates.append(entry["question"])
+        candidates.append(entryData?["ask"])
+        candidates.append(entryData?["question"])
+      }
+    }
+  }
+
+  if let asks = item?["asks"] as? [Any] {
+    candidates.append(contentsOf: asks.reversed())
+  }
+  if let asks = dict["asks"] as? [Any] {
+    candidates.append(contentsOf: asks.reversed())
+  }
+
+  var bestContext: String?
+  var firstWithPrompts: HudItemQuestion?
+
+  for candidate in candidates {
+    guard let parsed = parseQuestionCandidate(candidate) else { continue }
+    if bestContext == nil, let ctx = parsed.context {
+      bestContext = ctx
+    }
+    if !parsed.prompts.isEmpty {
+      if parsed.prompts.contains(where: { !$0.options.isEmpty }) {
+        return HudItemQuestion(context: parsed.context ?? bestContext, prompts: parsed.prompts)
+      }
+      if firstWithPrompts == nil {
+        firstWithPrompts = parsed
+      }
+    }
+  }
+
+  if let firstWithPrompts {
+    return HudItemQuestion(context: firstWithPrompts.context ?? bestContext, prompts: firstWithPrompts.prompts)
+  }
+  if let bestContext {
+    return HudItemQuestion(context: bestContext, prompts: [])
   }
   return nil
 }
@@ -1128,45 +1189,72 @@ private nonisolated func parseQuestionCandidate(_ candidate: Any?) -> HudItemQue
   let rec = (direct["ask"] as? [String: Any]) ?? direct
 
   let context = nonEmptyString(rec["context"]) ?? nonEmptyString(rec["gist"]) ?? nonEmptyString(rec["text"])
-  let promptRows = (rec["questions"] as? [[String: Any]]) ?? (rec["decisions"] as? [[String: Any]]) ?? []
+  let promptRows = (rec["questions"] as? [[String: Any]])
+    ?? (rec["decisions"] as? [[String: Any]])
+    ?? (rec["prompts"] as? [[String: Any]])
+    ?? []
 
   var prompts: [HudItemPrompt] = []
   for row in promptRows {
-    guard let text = nonEmptyString(row["prompt"])
-      ?? nonEmptyString(row["question"])
-      ?? nonEmptyString(row["label"])
-      ?? nonEmptyString(row["title"])
-    else { continue }
-
-    let rawOptions = (row["options"] as? [Any]) ?? (row["choices"] as? [Any]) ?? []
-    let recIndex = row["recommended"] as? Int
-    let recLabel = row["recommended"] as? String
-    var choices: [HudItemQuestionChoice] = []
-
-    for (index, option) in rawOptions.enumerated() {
-      if let stringOption = nonEmptyString(option) {
-        let (label, detail) = splitOptionLabelAndDetail(stringOption, explicitDetail: nil)
-        let recommended = (recIndex == index) || (recLabel == label) || (recLabel == stringOption)
-        choices.append(HudItemQuestionChoice(label: label, detail: detail, recommended: recommended))
-      } else if let optionDict = option as? [String: Any],
-                let rawLabel = nonEmptyString(optionDict["label"])
-                  ?? nonEmptyString(optionDict["text"])
-                  ?? nonEmptyString(optionDict["title"]) {
-        let explicitDetail = nonEmptyString(optionDict["detail"])
-          ?? nonEmptyString(optionDict["description"])
-          ?? nonEmptyString(optionDict["hint"])
-        let (label, detail) = splitOptionLabelAndDetail(rawLabel, explicitDetail: explicitDetail)
-        let explicitFlag = (optionDict["recommended"] as? Bool) == true
-        let recommended = explicitFlag || (recIndex == index) || (recLabel == label) || (recLabel == rawLabel)
-        choices.append(HudItemQuestionChoice(label: label, detail: detail, recommended: recommended))
-      }
+    if let prompt = parseSinglePrompt(row) {
+      prompts.append(prompt)
     }
+  }
 
-    prompts.append(HudItemPrompt(prompt: text, options: choices))
+  // Flat single-question fallback: { prompt/question/text, options/choices, recommended }
+  if prompts.isEmpty,
+     let rawOptions = (rec["options"] as? [Any]) ?? (rec["choices"] as? [Any]),
+     !rawOptions.isEmpty {
+    let promptText = nonEmptyString(rec["prompt"])
+      ?? nonEmptyString(rec["question"])
+      ?? nonEmptyString(rec["label"])
+      ?? nonEmptyString(rec["title"])
+      ?? nonEmptyString(rec["text"])
+      ?? "Choose an option"
+    var flatRow = rec
+    flatRow["prompt"] = promptText
+    flatRow["options"] = rawOptions
+    if let prompt = parseSinglePrompt(flatRow) {
+      prompts.append(prompt)
+    }
   }
 
   if context == nil && prompts.isEmpty { return nil }
   return HudItemQuestion(context: context, prompts: prompts)
+}
+
+private nonisolated func parseSinglePrompt(_ row: [String: Any]) -> HudItemPrompt? {
+  guard let text = nonEmptyString(row["prompt"])
+    ?? nonEmptyString(row["question"])
+    ?? nonEmptyString(row["label"])
+    ?? nonEmptyString(row["title"])
+  else { return nil }
+
+  let rawOptions = (row["options"] as? [Any]) ?? (row["choices"] as? [Any]) ?? []
+  let recIndex = row["recommended"] as? Int
+  let recLabel = row["recommended"] as? String
+  var choices: [HudItemQuestionChoice] = []
+
+  for (index, option) in rawOptions.enumerated() {
+    if let stringOption = nonEmptyString(option) {
+      let (label, detail) = splitOptionLabelAndDetail(stringOption, explicitDetail: nil)
+      let recommended = (recIndex == index) || (recLabel == label) || (recLabel == stringOption)
+      choices.append(HudItemQuestionChoice(label: label, detail: detail, recommended: recommended))
+    } else if let optionDict = option as? [String: Any],
+              let rawLabel = nonEmptyString(optionDict["label"])
+                ?? nonEmptyString(optionDict["text"])
+                ?? nonEmptyString(optionDict["title"]) {
+      let explicitDetail = nonEmptyString(optionDict["detail"])
+        ?? nonEmptyString(optionDict["description"])
+        ?? nonEmptyString(optionDict["hint"])
+      let (label, detail) = splitOptionLabelAndDetail(rawLabel, explicitDetail: explicitDetail)
+      let explicitFlag = (optionDict["recommended"] as? Bool) == true
+      let recommended = explicitFlag || (recIndex == index) || (recLabel == label) || (recLabel == rawLabel)
+      choices.append(HudItemQuestionChoice(label: label, detail: detail, recommended: recommended))
+    }
+  }
+
+  return HudItemPrompt(prompt: text, options: choices)
 }
 
 nonisolated func parsePendingQuestions(from data: Data) -> [HudQuestion] {

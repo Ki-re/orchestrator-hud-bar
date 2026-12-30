@@ -4,71 +4,113 @@ import SwiftUI
 enum HudBranding {
   static let menuBarIcon: NSImage = makeMenuBarTemplateIcon()
 
+  static func menuBarCompositeImage(tone: HudAlertTone, badgeText: String) -> NSImage {
+    let tint: NSColor = switch tone {
+    case .problem:
+      NSColor(srgbRed: 0.980, green: 0.278, blue: 0.255, alpha: 1.0)
+    case .attention:
+      NSColor(srgbRed: 0.961, green: 0.620, blue: 0.043, alpha: 1.0)
+    case .normal:
+      NSColor.labelColor
+    }
+    let font = NSFont.monospacedDigitSystemFont(ofSize: 11.0, weight: .bold)
+    let attrs: [NSAttributedString.Key: Any] = [
+      .font: font,
+      .foregroundColor: NSColor.white
+    ]
+    let textSize = (badgeText as NSString).size(withAttributes: attrs)
+    let pillWidth = max(18.0, ceil(textSize.width) + 10.0)
+    let pillHeight: CGFloat = 15.0
+    let gap: CGFloat = 3.0
+    let totalWidth = ceil(18.0 + gap + pillWidth)
+    let image = NSImage(size: NSSize(width: totalWidth, height: 18), flipped: false) { _ in
+      drawConstellation(in: CGRect(x: 0, y: 0, width: 18, height: 18), color: tint, leadColor: tint)
+
+      let pillRect = NSRect(x: 18.0 + gap, y: 1.5, width: pillWidth, height: pillHeight)
+      tint.setFill()
+      NSBezierPath(roundedRect: pillRect, xRadius: pillHeight * 0.5, yRadius: pillHeight * 0.5).fill()
+
+      let textRect = NSRect(
+        x: pillRect.midX - textSize.width * 0.5,
+        y: pillRect.midY - textSize.height * 0.5 + 0.5,
+        width: textSize.width,
+        height: textSize.height
+      )
+      (badgeText as NSString).draw(in: textRect, withAttributes: attrs)
+      return true
+    }
+    image.isTemplate = false
+    return image
+  }
+
+  private static func drawConstellation(in rect: CGRect, color: NSColor, leadColor: NSColor) {
+    let center = CGPoint(x: rect.midX, y: rect.midY)
+    let rx: CGFloat = 7.4
+    let ry: CGFloat = 3.8
+    let tilt = CGFloat(24.0 * Double.pi / 180.0)
+
+    func orbitPoint(angle: CGFloat) -> CGPoint {
+      let lx = cos(angle) * rx
+      let ly = sin(angle) * ry
+      return CGPoint(
+        x: center.x + lx * cos(tilt) - ly * sin(tilt),
+        y: center.y + lx * sin(tilt) + ly * cos(tilt)
+      )
+    }
+
+    // Back orbital ellipse
+    let back = NSBezierPath()
+    back.appendOval(in: NSRect(x: -rx, y: -ry, width: rx * 2, height: ry * 2))
+    var backTransform = AffineTransform()
+    backTransform.translate(x: center.x, y: center.y)
+    backTransform.rotate(byRadians: tilt)
+    back.transform(using: backTransform)
+    back.lineWidth = 1.25
+    color.withAlphaComponent(0.55).setStroke()
+    back.stroke()
+
+    // Solid 4-point command star core
+    let star = NSBezierPath()
+    let r: CGFloat = 3.45
+    let pinch = r * 0.27
+    star.move(to: CGPoint(x: center.x, y: center.y + r))
+    star.curve(to: CGPoint(x: center.x + r, y: center.y), controlPoint1: CGPoint(x: center.x + pinch, y: center.y + pinch), controlPoint2: CGPoint(x: center.x + pinch, y: center.y + pinch))
+    star.curve(to: CGPoint(x: center.x, y: center.y - r), controlPoint1: CGPoint(x: center.x + pinch, y: center.y - pinch), controlPoint2: CGPoint(x: center.x + pinch, y: center.y - pinch))
+    star.curve(to: CGPoint(x: center.x - r, y: center.y), controlPoint1: CGPoint(x: center.x - pinch, y: center.y - pinch), controlPoint2: CGPoint(x: center.x - pinch, y: center.y - pinch))
+    star.curve(to: CGPoint(x: center.x, y: center.y + r), controlPoint1: CGPoint(x: center.x - pinch, y: center.y + pinch), controlPoint2: CGPoint(x: center.x - pinch, y: center.y + pinch))
+    star.close()
+    color.setFill()
+    star.fill()
+
+    // Front lower orbital sweep
+    let front = NSBezierPath()
+    let start = CGFloat.pi * 1.06
+    let end = CGFloat.pi * 1.94
+    for step in 0...28 {
+      let t = start + (end - start) * (CGFloat(step) / 28.0)
+      let p = orbitPoint(angle: t)
+      if step == 0 { front.move(to: p) } else { front.line(to: p) }
+    }
+    front.lineCapStyle = .round
+    front.lineWidth = 1.4
+    color.setStroke()
+    front.stroke()
+
+    // Satellite agent nodes aligned on the orbit
+    let lead = orbitPoint(angle: 0.42)
+    let leadR: CGFloat = 1.65
+    leadColor.setFill()
+    NSBezierPath(ovalIn: NSRect(x: lead.x - leadR, y: lead.y - leadR, width: leadR * 2, height: leadR * 2)).fill()
+
+    let left = orbitPoint(angle: CGFloat.pi * 1.08)
+    let leftR: CGFloat = 1.1
+    color.setFill()
+    NSBezierPath(ovalIn: NSRect(x: left.x - leftR, y: left.y - leftR, width: leftR * 2, height: leftR * 2)).fill()
+  }
+
   private static func makeMenuBarTemplateIcon() -> NSImage {
-    let size = NSSize(width: 18, height: 18)
-    let image = NSImage(size: size, flipped: false) { _ in
-      let center = CGPoint(x: 9.0, y: 9.0)
-      let rx: CGFloat = 7.4
-      let ry: CGFloat = 3.8
-      let tilt = CGFloat(24.0 * Double.pi / 180.0)
-
-      func orbitPoint(angle: CGFloat) -> CGPoint {
-        let lx = cos(angle) * rx
-        let ly = sin(angle) * ry
-        return CGPoint(
-          x: center.x + lx * cos(tilt) - ly * sin(tilt),
-          y: center.y + lx * sin(tilt) + ly * cos(tilt)
-        )
-      }
-
-      // Back orbital ellipse
-      let back = NSBezierPath()
-      back.appendOval(in: NSRect(x: -rx, y: -ry, width: rx * 2, height: ry * 2))
-      var backTransform = AffineTransform()
-      backTransform.translate(x: center.x, y: center.y)
-      backTransform.rotate(byRadians: tilt)
-      back.transform(using: backTransform)
-      back.lineWidth = 1.25
-      NSColor.black.withAlphaComponent(0.55).setStroke()
-      back.stroke()
-
-      // Solid 4-point command star core
-      let star = NSBezierPath()
-      let r: CGFloat = 3.45
-      let pinch = r * 0.27
-      star.move(to: CGPoint(x: center.x, y: center.y + r))
-      star.curve(to: CGPoint(x: center.x + r, y: center.y), controlPoint1: CGPoint(x: center.x + pinch, y: center.y + pinch), controlPoint2: CGPoint(x: center.x + pinch, y: center.y + pinch))
-      star.curve(to: CGPoint(x: center.x, y: center.y - r), controlPoint1: CGPoint(x: center.x + pinch, y: center.y - pinch), controlPoint2: CGPoint(x: center.x + pinch, y: center.y - pinch))
-      star.curve(to: CGPoint(x: center.x - r, y: center.y), controlPoint1: CGPoint(x: center.x - pinch, y: center.y - pinch), controlPoint2: CGPoint(x: center.x - pinch, y: center.y - pinch))
-      star.curve(to: CGPoint(x: center.x, y: center.y + r), controlPoint1: CGPoint(x: center.x - pinch, y: center.y + pinch), controlPoint2: CGPoint(x: center.x - pinch, y: center.y + pinch))
-      star.close()
-      NSColor.black.setFill()
-      star.fill()
-
-      // Front lower orbital sweep
-      let front = NSBezierPath()
-      let start = CGFloat.pi * 1.06
-      let end = CGFloat.pi * 1.94
-      for step in 0...28 {
-        let t = start + (end - start) * (CGFloat(step) / 28.0)
-        let p = orbitPoint(angle: t)
-        if step == 0 { front.move(to: p) } else { front.line(to: p) }
-      }
-      front.lineCapStyle = .round
-      front.lineWidth = 1.4
-      NSColor.black.setStroke()
-      front.stroke()
-
-      // Satellite agent nodes aligned on the orbit
-      let lead = orbitPoint(angle: 0.42)
-      let leadR: CGFloat = 1.65
-      NSColor.black.setFill()
-      NSBezierPath(ovalIn: NSRect(x: lead.x - leadR, y: lead.y - leadR, width: leadR * 2, height: leadR * 2)).fill()
-
-      let left = orbitPoint(angle: CGFloat.pi * 1.08)
-      let leftR: CGFloat = 1.1
-      NSBezierPath(ovalIn: NSRect(x: left.x - leftR, y: left.y - leftR, width: leftR * 2, height: leftR * 2)).fill()
-
+    let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+      drawConstellation(in: CGRect(x: 0, y: 0, width: 18, height: 18), color: .black, leadColor: .black)
       return true
     }
     image.isTemplate = true
@@ -499,6 +541,7 @@ struct VorssaintStatusBadge: View {
 struct HudEmblemView: View {
   @Environment(\.colorScheme) private var colorScheme
   let dotColor: Color
+  var ringTint: Color? = nil
 
   private let tilt = -24.0 * Double.pi / 180.0
   private let rx: CGFloat = 17.5
@@ -521,7 +564,7 @@ struct HudEmblemView: View {
     ZStack {
       // Back tilted orbital ring
       Ellipse()
-        .stroke(palette.primaryText.opacity(0.36), lineWidth: 1.9)
+        .stroke(ringTint?.opacity(0.60) ?? palette.primaryText.opacity(0.36), lineWidth: 1.9)
         .frame(width: rx * 2, height: ry * 2)
         .rotationEffect(.degrees(-24))
 
@@ -537,7 +580,7 @@ struct HudEmblemView: View {
 
       // Front lower orbital sweep
       FrontOrbitArc()
-        .stroke(palette.primaryText.opacity(0.92), style: StrokeStyle(lineWidth: 2.1, lineCap: .round))
+        .stroke(ringTint?.opacity(0.95) ?? palette.primaryText.opacity(0.92), style: StrokeStyle(lineWidth: 2.1, lineCap: .round))
         .frame(width: rx * 2, height: ry * 2)
         .rotationEffect(.degrees(-24))
 

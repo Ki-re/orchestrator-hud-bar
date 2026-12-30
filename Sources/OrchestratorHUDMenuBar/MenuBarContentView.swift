@@ -39,10 +39,10 @@ struct MenuBarContentView: View {
         .padding(.horizontal, 9)
         .padding(.vertical, 4)
         .background(palette.card, in: Capsule())
-        .overlay(Capsule().strokeBorder(palette.cardBorder, lineWidth: 1))
+        .overlay(Capsule().strokeBorder(statusPillBorder(palette), lineWidth: 1))
         .frame(maxWidth: .infinity, alignment: .leading)
 
-        HudEmblemView(dotColor: statusDotColor(palette))
+        HudEmblemView(dotColor: statusDotColor(palette), ringTint: emblemRingTint(palette))
 
         HStack(spacing: 2) {
           VorssaintHeaderIconButton(
@@ -160,7 +160,22 @@ struct MenuBarContentView: View {
     }
     .padding(16)
     .frame(width: 460)
-    .background(palette.canvas)
+    .background(alignment: .top) {
+      ZStack(alignment: .top) {
+        palette.canvas
+        if let glowColor = ambientGlowColor(palette) {
+          RadialGradient(
+            colors: [glowColor, Color.clear],
+            center: .top,
+            startRadius: 12,
+            endRadius: 230
+          )
+          .frame(height: 220)
+          .allowsHitTesting(false)
+        }
+      }
+    }
+    .animation(.easeOut(duration: 0.22), value: model.alertTone)
     .preferredColorScheme(model.appearance.colorScheme)
   }
 
@@ -238,10 +253,35 @@ struct MenuBarContentView: View {
   }
 
   private func statusDotColor(_ palette: HudPalette) -> Color {
-    if model.snapshot.stalled > 0 || model.errorMessage != nil { return palette.danger }
-    if model.snapshot.needsYou > 0 { return palette.warning }
-    if model.snapshot.working > 0 { return palette.success }
-    return palette.secondaryText
+    switch model.alertTone {
+    case .problem: palette.danger
+    case .attention: palette.warning
+    case .normal: model.snapshot.working > 0 ? palette.success : palette.secondaryText
+    }
+  }
+
+  private func statusPillBorder(_ palette: HudPalette) -> Color {
+    switch model.alertTone {
+    case .problem: palette.danger.opacity(0.45)
+    case .attention: palette.warning.opacity(0.45)
+    case .normal: palette.cardBorder
+    }
+  }
+
+  private func emblemRingTint(_ palette: HudPalette) -> Color? {
+    switch model.alertTone {
+    case .problem: palette.danger
+    case .attention: palette.warning
+    case .normal: nil
+    }
+  }
+
+  private func ambientGlowColor(_ palette: HudPalette) -> Color? {
+    switch model.alertTone {
+    case .problem: palette.danger.opacity(palette.isDark ? 0.16 : 0.11)
+    case .attention: palette.warning.opacity(palette.isDark ? 0.13 : 0.09)
+    case .normal: nil
+    }
   }
 
   private func tabIndicatorColor(for tab: HudTab, palette: HudPalette) -> Color? {

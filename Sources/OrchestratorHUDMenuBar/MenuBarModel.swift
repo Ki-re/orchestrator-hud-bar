@@ -208,8 +208,14 @@ final class MenuBarModel: ObservableObject {
     return "—"
   }
 
+  var alertTone: HudAlertTone {
+    if snapshot.stalled > 0 || errorMessage != nil { return .problem }
+    if snapshot.needsYou > 0 { return .attention }
+    return .normal
+  }
+
   var needsAttention: Bool {
-    snapshot.stalled > 0 || snapshot.needsYou > 0 || errorMessage != nil
+    alertTone != .normal
   }
 
   var headerStatusText: String {
@@ -538,6 +544,21 @@ final class MenuBarModel: ObservableObject {
         errorMessage = error.localizedDescription
       }
     }
+  }
+
+  func fetchItemQuestion(for item: HudItem) async -> HudItemQuestion? {
+    if isDemoMode || (item.chatId == nil && item.resumeSessionId != nil) {
+      return item.itemQuestion
+    }
+    guard let fetched = await dataSource.loadItemQuestion(for: item) else {
+      return nil
+    }
+    if let idx = snapshot.items.firstIndex(where: { $0.id == item.id && $0.bot == item.bot }) {
+      var updated = snapshot
+      updated.items[idx].itemQuestion = fetched
+      snapshot = updated
+    }
+    return fetched
   }
 
   func openDecisionPopup(for item: HudItem, initialSelections: [Int: String] = [:]) {

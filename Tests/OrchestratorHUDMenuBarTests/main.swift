@@ -334,4 +334,31 @@ expect(
 expect(composeDecisionReply(prompts: twoPrompts, selections: [:], freeform: "Hold for now") == "Hold for now", "Freeform-only reply failed")
 expect(composeDecisionReply(prompts: twoPrompts, selections: [:], freeform: "   ").isEmpty, "Empty reply must be empty")
 
-print("All 12 menu bar verification checks passed")
+// 13. Non-early-return bot-item question parser, flat single-question, showIdentifier, and HudAlertTone
+let shadowedQuestionData = Data(#"{"ok":true,"result":{"item":{"number":42,"uid":"uid-42","status":"needs_you","question":{"text":"Choose rollout mode?"}},"events":[{"data":{"ask":{"context":"Rollout context","questions":[{"prompt":"Rollout mode?","recommended":0,"options":["Soft warn | Log first","Hard block | Return 429"]}]}}}]}}"#.utf8)
+let shadowedQuestion = parseBotItemQuestion(from: shadowedQuestionData)
+expect(shadowedQuestion != nil, "Shadowed question failed to parse")
+expect(shadowedQuestion?.prompts.count == 1, "Prompt-less item.question must not hide event options")
+expect(shadowedQuestion?.prompts[0].options.count == 2, "Expected 2 options from events fallback")
+expect(shadowedQuestion?.prompts[0].options[0].label == "Soft warn", "Expected Soft warn label")
+expect(shadowedQuestion?.prompts[0].options[0].detail == "Log first", "Expected Log first detail")
+
+let flatQuestionData = Data(#"{"ok":true,"result":{"item":{"question":{"prompt":"Proceed with deploy?","recommended":1,"options":["Hold","Ship now | Deploy to staging"]}}}}"#.utf8)
+let flatQuestion = parseBotItemQuestion(from: flatQuestionData)
+expect(flatQuestion?.prompts.count == 1 && flatQuestion?.prompts[0].options.count == 2, "Flat single-question options failed")
+expect(flatQuestion?.prompts[0].options[1].recommended == true && flatQuestion?.prompts[0].options[1].detail == "Deploy to staging", "Flat recommended option failed")
+
+let idItem = HudItem(uid: "uid-42", number: 42, title: "APP-42 Test", status: "needs_you", note: nil, wait: nil, question: nil, chat: nil, links: nil)
+expect(idItem.id == "uid-42" && idItem.showIdentifier == "42", "showIdentifier must prefer numeric number over uid")
+expect(HudAlertTone.normal != HudAlertTone.attention && HudAlertTone.attention != HudAlertTone.problem, "HudAlertTone cases must be distinct")
+
+let bgShadowGroup = DispatchGroup()
+bgShadowGroup.enter()
+DispatchQueue.global(qos: .userInitiated).async {
+  defer { bgShadowGroup.leave() }
+  let q = parseBotItemQuestion(from: shadowedQuestionData)
+  expect(q?.prompts.first?.options.count == 2, "Off-main-actor shadowed question decode failed")
+}
+bgShadowGroup.wait()
+
+print("All 13 menu bar verification checks passed")

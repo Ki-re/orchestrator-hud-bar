@@ -34,15 +34,19 @@ enum OrchestratorHUDEntryPoint {
     let app = NSApplication.shared
     app.setActivationPolicy(.prohibited)
 
-    let view = HStack(spacing: 6) {
-      Image(nsImage: HudBranding.menuBarIcon)
-        .foregroundStyle(Color.white)
-      Text("2!")
-        .font(.system(size: 13, weight: .medium).monospacedDigit())
-        .foregroundStyle(Color.orange)
+    let view = HStack(spacing: 18) {
+      HStack(spacing: 4) {
+        Image(nsImage: HudBranding.menuBarIcon)
+          .foregroundStyle(Color.white)
+        Text("—")
+          .font(.system(size: 13, weight: .medium).monospacedDigit())
+          .foregroundStyle(Color.white)
+      }
+      Image(nsImage: HudBranding.menuBarCompositeImage(tone: .attention, badgeText: "1!"))
+      Image(nsImage: HudBranding.menuBarCompositeImage(tone: .problem, badgeText: "2!"))
     }
-    .padding(.horizontal, 12)
-    .padding(.vertical, 8)
+    .padding(.horizontal, 14)
+    .padding(.vertical, 9)
     .background(Color(red: 0.118, green: 0.118, blue: 0.130))
     .environment(\.colorScheme, .dark)
 
@@ -67,16 +71,19 @@ enum OrchestratorHUDEntryPoint {
     app.setActivationPolicy(.prohibited)
 
     let model = MenuBarModel(demoMode: true, initialSourceMode: .orca)
-    let draft = DecisionDraftState(initialSelections: [0: "Soft warn first"])
+    let demoItem = HudSnapshot.demo.items[0]
+    let draft = DecisionDraftState(item: demoItem, initialSelections: [0: "Soft warn first"])
     let view = DecisionPopupView(
-      item: HudSnapshot.demo.items[0],
       model: model,
       draft: draft,
       useScrollView: false,
       useVibrancy: false,
-      showTrafficLightInset: false,
+      showTrafficLightStrip: true,
+      showSimulatedTrafficLights: true,
+      animateOnAppear: false,
       onClose: {}
     )
+    .frame(width: 580)
     .padding(18)
     .background(Color(red: 0.055, green: 0.055, blue: 0.065))
     .environment(\.colorScheme, .dark)
@@ -167,12 +174,17 @@ struct OrchestratorHUDMenuBarApp: App {
     MenuBarExtra {
       MenuBarContentView(model: model)
     } label: {
-      HStack(spacing: 4) {
-        Image(nsImage: HudBranding.menuBarIcon)
-        Text(model.badgeText)
-          .monospacedDigit()
+      Group {
+        if model.alertTone == .normal {
+          HStack(spacing: 4) {
+            Image(nsImage: HudBranding.menuBarIcon)
+            Text(model.badgeText)
+              .monospacedDigit()
+          }
+        } else {
+          Image(nsImage: HudBranding.menuBarCompositeImage(tone: model.alertTone, badgeText: model.badgeText))
+        }
       }
-      .foregroundStyle(model.needsAttention ? Color.orange : Color.primary)
     }
     .menuBarExtraStyle(.window)
   }

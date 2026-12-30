@@ -165,10 +165,8 @@ nonisolated struct CLIClient: Sendable {
         let details = await withTaskGroup(of: (Int, HudItemQuestion?).self) { group in
           for (index, item) in itemsNeedingDetail {
             group.addTask {
-              guard let raw = try? await runOrca(["bot", "item", "show", item.id, "--json"]) else {
-                return (index, nil)
-              }
-              return (index, parseBotItemQuestion(from: raw))
+              let fetched = await loadItemQuestion(for: item)
+              return (index, fetched)
             }
           }
           var collected: [(Int, HudItemQuestion?)] = []
@@ -185,6 +183,21 @@ nonisolated struct CLIClient: Sendable {
       allItems.append(contentsOf: parsed)
     }
     return allItems
+  }
+
+  func loadItemQuestion(for item: HudItem) async -> HudItemQuestion? {
+    let primaryId = item.showIdentifier
+    if let raw = try? await runOrca(["bot", "item", "show", primaryId, "--json"]),
+       let parsed = parseBotItemQuestion(from: raw) {
+      if !parsed.prompts.isEmpty || item.uid == nil || item.uid == primaryId {
+        return parsed
+      }
+    }
+    if let uid = item.uid, uid != primaryId,
+       let raw = try? await runOrca(["bot", "item", "show", uid, "--json"]) {
+      return parseBotItemQuestion(from: raw)
+    }
+    return nil
   }
 
   private func loadAgents() async throws -> [HudAgent] {
