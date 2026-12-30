@@ -17,6 +17,20 @@ enum OrchestratorHUDEntryPoint {
       renderDecisionPreview(to: args[decisionIndex + 1])
       return
     }
+    if let desktopIndex = args.firstIndex(of: "--render-desktop-preview"), desktopIndex + 1 < args.count {
+      let outputPath = args[desktopIndex + 1]
+      var tabName = "agents"
+      if let tabIndex = args.firstIndex(of: "--tab"), tabIndex + 1 < args.count {
+        tabName = args[tabIndex + 1].lowercased()
+      }
+      var sourceMode: HudDataSourceMode = .orca
+      if let sourceIndex = args.firstIndex(of: "--source"), sourceIndex + 1 < args.count,
+         let parsed = HudDataSourceMode(rawValue: args[sourceIndex + 1].lowercased()) {
+        sourceMode = parsed
+      }
+      renderDesktopPreview(to: outputPath, tabName: tabName, sourceMode: sourceMode)
+      return
+    }
     if let previewIndex = args.firstIndex(of: "--render-preview"), previewIndex + 1 < args.count {
       let outputPath = args[previewIndex + 1]
       var tabName = "tasks"

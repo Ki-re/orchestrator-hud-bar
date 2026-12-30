@@ -1,12 +1,15 @@
-# Orchestrator HUD Bar
+<div align="center">
+  <img src="./assets/icon.png" alt="Orchestrator HUD Bar logo" width="96" height="96" />
+  <h1>Orchestrator HUD Bar</h1>
+  <p>A native macOS menu bar app (<code>MenuBarExtra</code>, SwiftUI) for monitoring <strong>Orca</strong> bots, parallel coding agents, local stack slots, and <strong>Claude Code</strong> sessions directly—with no Electron runtime, third-party menu bar framework, or renderer-private APIs.</p>
+  <p>Pairs cleanly with the companion Orca sidebar plugin: <a href="https://github.com/Ki-re/orca-orchestrator-hud">Ki-re/orca-orchestrator-hud</a>.</p>
+</div>
 
-A native macOS menu bar app (`MenuBarExtra`, SwiftUI) for monitoring **Orca** bots, parallel coding agents, local stack slots, and **Claude Code** sessions directly—with no Electron runtime, third-party menu bar framework, or renderer-private APIs.
+<p align="center">
+  <img src="./assets/desktop-preview.png" alt="Orchestrator HUD Bar running on a mock macOS desktop with the menu bar badge, expanded popover, and Decision Popup" width="100%" />
+</p>
 
-Pairs cleanly with the companion Orca sidebar plugin: [Ki-re/orca-orchestrator-hud](https://github.com/Ki-re/orca-orchestrator-hud).
-
-![Orchestrator HUD Bar preview](./assets/menubar-preview.png)
-
-*Preview rendered with synthetic demo data (`--demo`).*
+<p align="center"><em>Preview rendered headlessly on a mock macOS desktop with synthetic demo data (<code>--demo</code>).</em></p>
 
 ## What it shows
 
@@ -57,7 +60,7 @@ Useful flags:
 - `./build.sh --zip` — also package `dist/Orchestrator-HUD-macOS-arm64.zip` and `dist/SHA256SUMS.txt`.
 - `./build.sh --export-icon /path/to/icon.png` — optionally export a 256×256 PNG copy of the CoreGraphics **Command Constellation** icon.
 
-`build.sh` compiles the release binary, runs all 12 standalone verification checks against the production model (including off-MainActor Swift 6 decoding), generates `AppIcon.icns` purely via CoreGraphics, and ad-hoc signs + verifies the bundle. The app runs with `LSUIElement` so it stays out of the Dock.
+`build.sh` compiles the release binary, runs all 14 standalone verification checks against the production model (including off-MainActor Swift 6 decoding), generates `AppIcon.icns` purely via CoreGraphics, and ad-hoc signs + verifies the bundle. The app runs with `LSUIElement` so it stays out of the Dock.
 
 ## Demo preview mode
 
@@ -67,10 +70,16 @@ Launch with synthetic sample data (no Orca connection required):
 open "dist/Orchestrator HUD.app" --args --demo
 ```
 
-Render a static Retina `@2x` PNG headlessly for docs or checks:
+Render the mock macOS desktop hero preview headlessly at Retina `@2x` (`2880×1800`, defaults to the `agents` tab):
 
 ```bash
-"dist/Orchestrator HUD.app/Contents/MacOS/OrchestratorHUD" --render-preview ./assets/menubar-preview.png --tab tasks
+"dist/Orchestrator HUD.app/Contents/MacOS/OrchestratorHUD" --render-desktop-preview ./assets/desktop-preview.png
+```
+
+Render an isolated popover PNG for a single tab:
+
+```bash
+"dist/Orchestrator HUD.app/Contents/MacOS/OrchestratorHUD" --render-preview /path/to/preview.png --tab tasks
 ```
 
 Supported `--tab` values: `tasks`, `agents`, `watchers`, `schedules`, `slots`, `settings`.

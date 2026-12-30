@@ -179,6 +179,8 @@ struct DecisionPopupView: View {
   var showTrafficLightStrip: Bool = true
   var showSimulatedTrafficLights: Bool = false
   var animateOnAppear: Bool = true
+  var fixedWidth: CGFloat = 580
+  var bodyMaxHeight: CGFloat? = nil
   let onClose: () -> Void
 
   @Environment(\.colorScheme) private var systemScheme
@@ -320,6 +322,27 @@ struct DecisionPopupView: View {
           ScrollView(.vertical, showsIndicators: true) {
             bodyContent(palette: palette, activePrompts: activePrompts)
           }
+        } else if let bodyMaxHeight {
+          bodyContent(palette: palette, activePrompts: activePrompts)
+            .frame(maxHeight: bodyMaxHeight, alignment: .top)
+            .clipped()
+            .overlay(alignment: .bottom) {
+              LinearGradient(
+                colors: [Color.clear, palette.canvas.opacity(0.92)],
+                startPoint: .top,
+                endPoint: .bottom
+              )
+              .frame(height: 26)
+              .allowsHitTesting(false)
+            }
+            .overlay(alignment: .topTrailing) {
+              Capsule()
+                .fill(Color.white.opacity(palette.isDark ? 0.22 : 0.24))
+                .frame(width: 5, height: 115)
+                .padding(.top, 12)
+                .padding(.trailing, 4)
+                .allowsHitTesting(false)
+            }
         } else {
           bodyContent(palette: palette, activePrompts: activePrompts)
         }
@@ -403,8 +426,8 @@ struct DecisionPopupView: View {
       .background(palette.isDark ? Color.black.opacity(0.18) : Color.white.opacity(0.35))
     }
     .frame(
-      minWidth: useScrollView ? 500 : 580,
-      maxWidth: useScrollView ? .infinity : 580,
+      minWidth: useScrollView ? 500 : fixedWidth,
+      maxWidth: useScrollView ? .infinity : fixedWidth,
       minHeight: useScrollView ? 440 : nil,
       maxHeight: useScrollView ? .infinity : nil
     )

@@ -10,6 +10,7 @@ private let footerRelativeFormatter: RelativeDateTimeFormatter = {
 struct MenuBarContentView: View {
   @ObservedObject var model: MenuBarModel
   var useScrollView = true
+  var sectionMaxHeight: CGFloat? = nil
   @Environment(\.colorScheme) private var systemScheme
 
   private var resolvedScheme: ColorScheme {
@@ -135,6 +136,28 @@ struct MenuBarContentView: View {
               .padding(.bottom, 2)
           }
           .frame(minHeight: 380, maxHeight: 580)
+        } else if let sectionMaxHeight {
+          activeSectionContent
+            .padding(.bottom, 2)
+            .frame(maxHeight: sectionMaxHeight, alignment: .top)
+            .clipped()
+            .overlay(alignment: .bottom) {
+              LinearGradient(
+                colors: [Color.clear, palette.canvas.opacity(0.92)],
+                startPoint: .top,
+                endPoint: .bottom
+              )
+              .frame(height: 24)
+              .allowsHitTesting(false)
+            }
+            .overlay(alignment: .topTrailing) {
+              Capsule()
+                .fill(Color.white.opacity(palette.isDark ? 0.22 : 0.24))
+                .frame(width: 4.5, height: 110)
+                .padding(.top, 10)
+                .padding(.trailing, -8)
+                .allowsHitTesting(false)
+            }
         } else {
           activeSectionContent
             .padding(.bottom, 2)
