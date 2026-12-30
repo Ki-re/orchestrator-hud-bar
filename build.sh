@@ -11,6 +11,8 @@ export CLANG_MODULE_CACHE_PATH="$MODULE_CACHE"
 export SWIFTPM_MODULECACHE_OVERRIDE="$MODULE_CACHE"
 export TMPDIR="$TMP_DIR"
 
+SDK_PATH="$(xcrun --sdk macosx --show-sdk-path)"
+
 APP_BIN=""
 if swift build -c release --disable-sandbox 2>"$ROOT/.build/swiftpm.err"; then
   BIN_DIR="$(swift build -c release --disable-sandbox --show-bin-path)"
@@ -19,7 +21,7 @@ elif grep -q 'couldNotFindTmpDir' "$ROOT/.build/swiftpm.err"; then
   mkdir -p "$ROOT/.build/manual-release"
   APP_BIN="$ROOT/.build/manual-release/OrchestratorHUDMenuBar"
   swiftc -O -parse-as-library \
-    -module-cache-path "$MODULE_CACHE" \
+    -module-cache-path "$MODULE_CACHE" -sdk "$SDK_PATH" \
     -swift-version 6 \
     -default-isolation MainActor \
     -target arm64-apple-macosx13.0 \
@@ -31,7 +33,7 @@ else
 fi
 
 VERIFICATION_BIN="$ROOT/.build/menu-bar-verification"
-swiftc -module-cache-path "$MODULE_CACHE" -swift-version 6 -default-isolation MainActor -o "$VERIFICATION_BIN" \
+swiftc -module-cache-path "$MODULE_CACHE" -sdk "$SDK_PATH" -swift-version 6 -default-isolation MainActor -o "$VERIFICATION_BIN" \
   "$ROOT/Sources/OrchestratorHUDMenuBar/Models.swift" \
   "$ROOT/Sources/OrchestratorHUDMenuBar/CLI.swift" \
   "$ROOT/Sources/OrchestratorHUDMenuBar/ClaudeClient.swift" \
@@ -265,7 +267,7 @@ while [[ "$#" -gt 0 ]]; do
   shift
 done
 
-swiftc -module-cache-path "$MODULE_CACHE" -o "$MAKE_ICNS_BIN" "$TMP_DIR/make-icns.swift"
+swiftc -module-cache-path "$MODULE_CACHE" -sdk "$SDK_PATH" -o "$MAKE_ICNS_BIN" "$TMP_DIR/make-icns.swift"
 if [[ -n "$EXPORT_ICON_PATH" ]]; then
   "$MAKE_ICNS_BIN" "$APP/Contents/Resources/AppIcon.icns" --png "$EXPORT_ICON_PATH"
 else
