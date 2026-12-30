@@ -677,7 +677,6 @@ nonisolated struct ClaudeLogoShape: Shape {
       let b1 = CGPoint(x: center.x + dx * baseDist + px * baseR, y: center.y + dy * baseDist + py * baseR)
       let b2 = CGPoint(x: center.x + dx * baseDist - px * baseR, y: center.y + dy * baseDist - py * baseR)
       let t1 = CGPoint(x: tipCenter.x + px * tipR, y: tipCenter.y + py * tipR)
-      let t2 = CGPoint(x: tipCenter.x - px * tipR, y: tipCenter.y - py * tipR)
 
       var rayPath = Path()
       rayPath.move(to: b1)
@@ -698,12 +697,128 @@ nonisolated struct ClaudeLogoShape: Shape {
   }
 }
 
+nonisolated struct GeminiStarShape: Shape {
+  func path(in rect: CGRect) -> Path {
+    let cx = rect.midX
+    let cy = rect.midY
+    let r = min(rect.width, rect.height) * 0.5
+    var path = Path()
+    path.move(to: CGPoint(x: cx, y: cy - r))
+    path.addCurve(
+      to: CGPoint(x: cx + r, y: cy),
+      control1: CGPoint(x: cx, y: cy - r * 0.44),
+      control2: CGPoint(x: cx + r * 0.44, y: cy)
+    )
+    path.addCurve(
+      to: CGPoint(x: cx, y: cy + r),
+      control1: CGPoint(x: cx + r * 0.44, y: cy),
+      control2: CGPoint(x: cx, y: cy + r * 0.44)
+    )
+    path.addCurve(
+      to: CGPoint(x: cx - r, y: cy),
+      control1: CGPoint(x: cx, y: cy + r * 0.44),
+      control2: CGPoint(x: cx - r * 0.44, y: cy)
+    )
+    path.addCurve(
+      to: CGPoint(x: cx, y: cy - r),
+      control1: CGPoint(x: cx - r * 0.44, y: cy),
+      control2: CGPoint(x: cx, y: cy - r * 0.44)
+    )
+    path.closeSubpath()
+    return path
+  }
+}
+
+nonisolated struct CodexBlossomShape: Shape {
+  func path(in rect: CGRect) -> Path {
+    let cx = rect.midX
+    let cy = rect.midY
+    let s = min(rect.width, rect.height)
+    let petalW = s * 0.36
+    let petalH = s * 0.58
+    let offset = s * 0.14
+    var path = Path()
+    for i in 0..<6 {
+      let angle = CGFloat(i) * (.pi / 3.0)
+      var t = CGAffineTransform.identity
+      t = t.translatedBy(x: cx, y: cy)
+      t = t.rotated(by: angle)
+      t = t.translatedBy(x: offset * 0.35, y: -offset)
+      let oval = Path(roundedRect: CGRect(x: -petalW * 0.5, y: -petalH * 0.5, width: petalW, height: petalH), cornerSize: CGSize(width: petalW * 0.5, height: petalW * 0.5))
+      path.addPath(oval.applying(t))
+    }
+    return path
+  }
+}
+
+nonisolated struct DeepSeekWhaleShape: Shape {
+  func path(in rect: CGRect) -> Path {
+    let s = min(rect.width, rect.height)
+    let ox = rect.midX - s * 0.5
+    let oy = rect.midY - s * 0.5
+    func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+      CGPoint(x: ox + x * s, y: oy + y * s)
+    }
+    var path = Path()
+    path.move(to: pt(0.16, 0.58))
+    path.addCurve(to: pt(0.54, 0.24), control1: pt(0.16, 0.32), control2: pt(0.36, 0.20))
+    path.addCurve(to: pt(0.84, 0.42), control1: pt(0.70, 0.27), control2: pt(0.80, 0.34))
+    path.addCurve(to: pt(0.95, 0.26), control1: pt(0.88, 0.35), control2: pt(0.90, 0.28))
+    path.addCurve(to: pt(0.90, 0.54), control1: pt(0.97, 0.36), control2: pt(0.95, 0.48))
+    path.addCurve(to: pt(0.46, 0.78), control1: pt(0.82, 0.72), control2: pt(0.64, 0.80))
+    path.addCurve(to: pt(0.16, 0.58), control1: pt(0.28, 0.76), control2: pt(0.16, 0.69))
+    path.closeSubpath()
+    return path
+  }
+}
+
+nonisolated struct AmpBoltShape: Shape {
+  func path(in rect: CGRect) -> Path {
+    let s = min(rect.width, rect.height)
+    let ox = rect.midX - s * 0.5
+    let oy = rect.midY - s * 0.5
+    func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+      CGPoint(x: ox + x * s, y: oy + y * s)
+    }
+    var path = Path()
+    path.move(to: pt(0.56, 0.06))
+    path.addLine(to: pt(0.18, 0.56))
+    path.addLine(to: pt(0.48, 0.56))
+    path.addLine(to: pt(0.42, 0.94))
+    path.addLine(to: pt(0.82, 0.42))
+    path.addLine(to: pt(0.52, 0.42))
+    path.closeSubpath()
+    return path
+  }
+}
+
+nonisolated struct WindsurfWaveShape: Shape {
+  func path(in rect: CGRect) -> Path {
+    let s = min(rect.width, rect.height)
+    let ox = rect.midX - s * 0.5
+    let oy = rect.midY - s * 0.5
+    func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+      CGPoint(x: ox + x * s, y: oy + y * s)
+    }
+    var path = Path()
+    path.move(to: pt(0.08, 0.62))
+    path.addCurve(to: pt(0.50, 0.24), control1: pt(0.20, 0.44), control2: pt(0.32, 0.24))
+    path.addCurve(to: pt(0.92, 0.52), control1: pt(0.68, 0.24), control2: pt(0.78, 0.52))
+    path.addCurve(to: pt(0.50, 0.48), control1: pt(0.76, 0.62), control2: pt(0.66, 0.48))
+    path.addCurve(to: pt(0.08, 0.78), control1: pt(0.32, 0.48), control2: pt(0.22, 0.68))
+    path.closeSubpath()
+    return path
+  }
+}
+
 struct AgentBrandIcon: View {
+  @Environment(\.colorScheme) private var colorScheme
   let brand: AgentBrand
   var size: CGFloat = 14
   var monochromeColor: Color? = nil
 
   var body: some View {
+    let palette = HudPalette(scheme: colorScheme)
     switch brand {
     case .claude:
       ClaudeLogoShape()
@@ -748,6 +863,202 @@ struct AgentBrandIcon: View {
           .frame(width: size, height: size)
           .accessibilityHidden(true)
       }
+
+    case .codex:
+      CodexBlossomShape()
+        .stroke(
+          monochromeColor ?? Color(red: 0.063, green: 0.639, blue: 0.498),
+          style: StrokeStyle(lineWidth: max(1.0, size * 0.088), lineCap: .round, lineJoin: .round)
+        )
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+
+    case .opencode:
+      let ink = monochromeColor ?? palette.primaryText
+      ZStack(alignment: .bottom) {
+        Rectangle()
+          .strokeBorder(ink, lineWidth: max(1.6, size * 0.17))
+        Rectangle()
+          .fill(ink.opacity(0.32))
+          .frame(height: size * 0.46)
+          .padding(.horizontal, max(1.6, size * 0.17))
+          .padding(.bottom, max(1.6, size * 0.17))
+      }
+      .frame(width: size * 0.82, height: size)
+      .frame(width: size, height: size)
+      .accessibilityHidden(true)
+
+    case .gemini:
+      GeminiStarShape()
+        .fill(
+          monochromeColor.map { LinearGradient(colors: [$0, $0], startPoint: .topLeading, endPoint: .bottomTrailing) }
+            ?? LinearGradient(
+              colors: [
+                Color(red: 0.259, green: 0.522, blue: 0.957),
+                Color(red: 0.608, green: 0.447, blue: 0.796),
+                Color(red: 0.851, green: 0.396, blue: 0.439)
+              ],
+              startPoint: .topLeading,
+              endPoint: .bottomTrailing
+            )
+        )
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+
+    case .cursor:
+      if let monochromeColor {
+        Path { p in
+          let s = size
+          p.move(to: CGPoint(x: s * 0.5, y: s * 0.06))
+          p.addLine(to: CGPoint(x: s * 0.90, y: s * 0.28))
+          p.addLine(to: CGPoint(x: s * 0.90, y: s * 0.72))
+          p.addLine(to: CGPoint(x: s * 0.5, y: s * 0.94))
+          p.addLine(to: CGPoint(x: s * 0.10, y: s * 0.72))
+          p.addLine(to: CGPoint(x: s * 0.10, y: s * 0.28))
+          p.closeSubpath()
+        }
+        .fill(monochromeColor)
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+      } else {
+        ZStack {
+          // Top face
+          Path { p in
+            let s = size
+            p.move(to: CGPoint(x: s * 0.5, y: s * 0.06))
+            p.addLine(to: CGPoint(x: s * 0.90, y: s * 0.28))
+            p.addLine(to: CGPoint(x: s * 0.5, y: s * 0.50))
+            p.addLine(to: CGPoint(x: s * 0.10, y: s * 0.28))
+            p.closeSubpath()
+          }
+          .fill(Color(red: 0.894, green: 0.894, blue: 0.906))
+
+          // Left face
+          Path { p in
+            let s = size
+            p.move(to: CGPoint(x: s * 0.10, y: s * 0.28))
+            p.addLine(to: CGPoint(x: s * 0.5, y: s * 0.50))
+            p.addLine(to: CGPoint(x: s * 0.5, y: s * 0.94))
+            p.addLine(to: CGPoint(x: s * 0.10, y: s * 0.72))
+            p.closeSubpath()
+          }
+          .fill(Color(red: 0.443, green: 0.443, blue: 0.478))
+
+          // Right face
+          Path { p in
+            let s = size
+            p.move(to: CGPoint(x: s * 0.90, y: s * 0.28))
+            p.addLine(to: CGPoint(x: s * 0.90, y: s * 0.72))
+            p.addLine(to: CGPoint(x: s * 0.5, y: s * 0.94))
+            p.addLine(to: CGPoint(x: s * 0.5, y: s * 0.50))
+            p.closeSubpath()
+          }
+          .fill(Color(red: 0.247, green: 0.247, blue: 0.275))
+
+          // Crisp directional pointer highlight
+          Path { p in
+            let s = size
+            p.move(to: CGPoint(x: s * 0.50, y: s * 0.50))
+            p.addLine(to: CGPoint(x: s * 0.80, y: s * 0.34))
+            p.addLine(to: CGPoint(x: s * 0.50, y: s * 0.82))
+            p.closeSubpath()
+          }
+          .fill(Color.white.opacity(0.88))
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+      }
+
+    case .copilot:
+      let fill = monochromeColor.map { LinearGradient(colors: [$0, $0], startPoint: .topLeading, endPoint: .bottomTrailing) }
+        ?? LinearGradient(
+          colors: [
+            Color(red: 0.388, green: 0.400, blue: 0.945),
+            Color(red: 0.220, green: 0.741, blue: 0.973)
+          ],
+          startPoint: .topLeading,
+          endPoint: .bottomTrailing
+        )
+      ZStack {
+        RoundedRectangle(cornerRadius: size * 0.34, style: .continuous)
+          .strokeBorder(fill, lineWidth: max(1.4, size * 0.13))
+          .frame(width: size * 0.96, height: size * 0.68)
+        HStack(spacing: size * 0.20) {
+          RoundedRectangle(cornerRadius: size * 0.1, style: .continuous)
+            .fill(fill)
+            .frame(width: size * 0.15, height: size * 0.24)
+          RoundedRectangle(cornerRadius: size * 0.1, style: .continuous)
+            .fill(fill)
+            .frame(width: size * 0.15, height: size * 0.24)
+        }
+      }
+      .frame(width: size, height: size)
+      .accessibilityHidden(true)
+
+    case .deepseek:
+      ZStack {
+        DeepSeekWhaleShape()
+          .fill(monochromeColor ?? Color(red: 0.302, green: 0.420, blue: 0.996))
+        Circle()
+          .fill(Color.white.opacity(0.92))
+          .frame(width: max(1.8, size * 0.13), height: max(1.8, size * 0.13))
+          .offset(x: -size * 0.16, y: -size * 0.02)
+      }
+      .frame(width: size, height: size)
+      .accessibilityHidden(true)
+
+    case .pi:
+      Text("π")
+        .font(.system(size: size * 0.98, weight: .bold, design: .serif))
+        .foregroundStyle(monochromeColor ?? Color(red: 0.659, green: 0.333, blue: 0.969))
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+
+    case .aider:
+      let color = monochromeColor ?? Color(red: 0.133, green: 0.773, blue: 0.369)
+      Path { p in
+        let s = size
+        p.move(to: CGPoint(x: s * 0.14, y: s * 0.26))
+        p.addLine(to: CGPoint(x: s * 0.48, y: s * 0.50))
+        p.addLine(to: CGPoint(x: s * 0.14, y: s * 0.74))
+        p.move(to: CGPoint(x: s * 0.56, y: s * 0.74))
+        p.addLine(to: CGPoint(x: s * 0.88, y: s * 0.74))
+      }
+      .stroke(color, style: StrokeStyle(lineWidth: max(1.6, size * 0.14), lineCap: .round, lineJoin: .round))
+      .frame(width: size, height: size)
+      .accessibilityHidden(true)
+
+    case .amp:
+      AmpBoltShape()
+        .fill(
+          monochromeColor.map { LinearGradient(colors: [$0, $0], startPoint: .top, endPoint: .bottom) }
+            ?? LinearGradient(
+              colors: [
+                Color(red: 0.976, green: 0.451, blue: 0.086),
+                Color(red: 0.937, green: 0.267, blue: 0.267)
+              ],
+              startPoint: .top,
+              endPoint: .bottom
+            )
+        )
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+
+    case .windsurf:
+      WindsurfWaveShape()
+        .fill(
+          monochromeColor.map { LinearGradient(colors: [$0, $0], startPoint: .leading, endPoint: .trailing) }
+            ?? LinearGradient(
+              colors: [
+                Color(red: 0.024, green: 0.714, blue: 0.831),
+                Color(red: 0.145, green: 0.388, blue: 0.922)
+              ],
+              startPoint: .leading,
+              endPoint: .trailing
+            )
+        )
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
   }
 }

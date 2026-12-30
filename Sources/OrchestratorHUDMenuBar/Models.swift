@@ -2,15 +2,49 @@ import Foundation
 
 // MARK: - Navigation & Preferences
 
-nonisolated enum AgentBrand: String, Equatable, Sendable {
+nonisolated enum AgentBrand: String, CaseIterable, Equatable, Sendable {
   case claude
   case antigravity
+  case codex
+  case opencode
+  case gemini
+  case cursor
+  case copilot
+  case deepseek
+  case pi
+  case aider
+  case amp
+  case windsurf
 
   var displayName: String {
     switch self {
     case .claude: "Claude"
     case .antigravity: "Antigravity"
+    case .codex: "Codex"
+    case .opencode: "OpenCode"
+    case .gemini: "Gemini"
+    case .cursor: "Cursor"
+    case .copilot: "Copilot"
+    case .deepseek: "DeepSeek"
+    case .pi: "Pi"
+    case .aider: "Aider"
+    case .amp: "Amp"
+    case .windsurf: "Windsurf"
     }
+  }
+
+  private static func matchesToken(_ value: String, _ token: String) -> Bool {
+    if value == token { return true }
+    let separators: [String] = ["-", "_", " ", "/"]
+    for sep in separators {
+      if value.hasPrefix(token + sep) || value.hasSuffix(sep + token) {
+        return true
+      }
+      if value.contains(sep + token + sep) {
+        return true
+      }
+    }
+    return false
   }
 
   static func match(_ raw: String?) -> AgentBrand? {
@@ -21,8 +55,38 @@ nonisolated enum AgentBrand: String, Equatable, Sendable {
     if normalized.contains("claude") || normalized.contains("anthropic") {
       return .claude
     }
-    if normalized.contains("antigravity") || normalized == "agy" {
+    if normalized.contains("antigravity") || matchesToken(normalized, "agy") {
       return .antigravity
+    }
+    if normalized.contains("opencode") || normalized.contains("open-code") || normalized.contains("open_code") {
+      return .opencode
+    }
+    if normalized.contains("codex") || normalized.contains("openai") || matchesToken(normalized, "gpt") {
+      return .codex
+    }
+    if normalized.contains("gemini") {
+      return .gemini
+    }
+    if normalized.contains("cursor") {
+      return .cursor
+    }
+    if normalized.contains("copilot") {
+      return .copilot
+    }
+    if normalized.contains("deepseek") || matchesToken(normalized, "dsh") {
+      return .deepseek
+    }
+    if normalized.contains("windsurf") || normalized.contains("codeium") {
+      return .windsurf
+    }
+    if normalized.contains("aider") {
+      return .aider
+    }
+    if matchesToken(normalized, "amp") {
+      return .amp
+    }
+    if matchesToken(normalized, "pi") {
+      return .pi
     }
     return nil
   }

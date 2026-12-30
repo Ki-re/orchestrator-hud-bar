@@ -9,6 +9,10 @@ enum OrchestratorHUDEntryPoint {
       renderMenuBarIconPreview(to: args[iconIndex + 1])
       return
     }
+    if let brandsIndex = args.firstIndex(of: "--render-brands"), brandsIndex + 1 < args.count {
+      renderBrandsPreview(to: args[brandsIndex + 1])
+      return
+    }
     if let decisionIndex = args.firstIndex(of: "--render-decision-preview"), decisionIndex + 1 < args.count {
       renderDecisionPreview(to: args[decisionIndex + 1])
       return
@@ -62,6 +66,46 @@ enum OrchestratorHUDEntryPoint {
       Foundation.exit(0)
     } catch {
       fputs("Failed to write menu bar icon preview: \(error.localizedDescription)\n", stderr)
+      Foundation.exit(1)
+    }
+  }
+
+  private static func renderBrandsPreview(to outputPath: String) {
+    let app = NSApplication.shared
+    app.setActivationPolicy(.prohibited)
+
+    let cols = Array(repeating: GridItem(.fixed(112), spacing: 12), count: 4)
+    let view = LazyVGrid(columns: cols, spacing: 14) {
+      ForEach(AgentBrand.allCases, id: \.self) { brand in
+        HStack(spacing: 8) {
+          AgentLogoBadge(provider: brand.rawValue, isEnabled: true, size: 13.5)
+          Text(brand.displayName)
+            .font(.system(size: 11.5, weight: .medium))
+            .foregroundStyle(Color.white.opacity(0.9))
+            .lineLimit(1)
+          Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(Color(red: 0.13, green: 0.13, blue: 0.15), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+      }
+    }
+    .padding(18)
+    .background(Color(red: 0.082, green: 0.082, blue: 0.090))
+    .environment(\.colorScheme, .dark)
+
+    let renderer = ImageRenderer(content: view)
+    renderer.scale = 2.0
+    guard let cgImage = renderer.cgImage,
+          let pngData = NSBitmapImageRep(cgImage: cgImage).representation(using: .png, properties: [:]) else {
+      fputs("Failed to render brands preview\n", stderr)
+      Foundation.exit(1)
+    }
+    do {
+      try pngData.write(to: URL(fileURLWithPath: outputPath), options: .atomic)
+      Foundation.exit(0)
+    } catch {
+      fputs("Failed to write brands preview: \(error.localizedDescription)\n", stderr)
       Foundation.exit(1)
     }
   }

@@ -361,20 +361,44 @@ DispatchQueue.global(qos: .userInitiated).async {
 }
 bgShadowGroup.wait()
 
-// 14. AgentBrand matching (on and off MainActor)
+// 14. AgentBrand matching across all 12 providers + boundary safety (on and off MainActor)
 expect(AgentBrand.match("claude") == .claude, "claude brand match failed")
 expect(AgentBrand.match("Claude Code") == .claude, "Claude Code brand match failed")
 expect(AgentBrand.match("anthropic-agent") == .claude, "anthropic brand match failed")
 expect(AgentBrand.match("antigravity") == .antigravity, "antigravity brand match failed")
 expect(AgentBrand.match("AGY") == .antigravity, "AGY brand match failed")
-expect(AgentBrand.match("opencode") == nil, "Unknown agent must fall back to text badge")
+expect(AgentBrand.match("opencode") == .opencode, "opencode brand match failed")
+expect(AgentBrand.match("opencode2") == .opencode, "opencode2 brand match failed")
+expect(AgentBrand.match("codex") == .codex, "codex brand match failed")
+expect(AgentBrand.match("openai") == .codex, "openai brand match failed")
+expect(AgentBrand.match("gpt-5") == .codex, "gpt token brand match failed")
+expect(AgentBrand.match("gemini") == .gemini, "gemini brand match failed")
+expect(AgentBrand.match("cursor") == .cursor, "cursor brand match failed")
+expect(AgentBrand.match("github-copilot") == .copilot, "copilot brand match failed")
+expect(AgentBrand.match("deepseek") == .deepseek, "deepseek brand match failed")
+expect(AgentBrand.match("dsh") == .deepseek, "dsh token brand match failed")
+expect(AgentBrand.match("pi") == .pi, "pi exact token match failed")
+expect(AgentBrand.match("pi-agent") == .pi, "pi prefix token match failed")
+expect(AgentBrand.match("aider") == .aider, "aider brand match failed")
+expect(AgentBrand.match("amp") == .amp, "amp token brand match failed")
+expect(AgentBrand.match("windsurf") == .windsurf, "windsurf brand match failed")
+expect(AgentBrand.match("api-bot") == nil, "api-bot must not false-match pi")
+expect(AgentBrand.match("example") == nil, "example must not false-match amp")
+expect(AgentBrand.match("custom-bot") == nil, "Unknown agent must fall back to text badge")
 expect(AgentBrand.match(nil) == nil, "Nil agent must return nil brand")
 
 let bgBrandGroup = DispatchGroup()
 bgBrandGroup.enter()
 DispatchQueue.global(qos: .userInitiated).async {
   defer { bgBrandGroup.leave() }
-  expect(AgentBrand.match("claude") == .claude && AgentBrand.match("antigravity") == .antigravity, "Off-main-actor brand match failed")
+  expect(
+    AgentBrand.match("claude") == .claude
+      && AgentBrand.match("antigravity") == .antigravity
+      && AgentBrand.match("opencode") == .opencode
+      && AgentBrand.match("codex") == .codex
+      && AgentBrand.match("api-bot") == nil,
+    "Off-main-actor brand match failed"
+  )
 }
 bgBrandGroup.wait()
 
